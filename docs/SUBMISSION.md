@@ -12,6 +12,8 @@
 
 **Verified public demo:** https://atlasproof-ai.fastroadrunner256.chatgpt.site
 
-**Required before submission:** video URL (YouTube, Loom or X, under 3 minutes, viewable without sign-in), owner eligibility/terms and submission confirmation. The organizer portal showed 1 day, 8 hours, 44 minutes remaining at about 15:15 UTC on 14 Dec, consistent with a cutoff at 23:59 UTC on 15 Dec (00:59 CET on 16 Dec). Because organizer posts disagree, use 12:59 CET on 15 Dec as the operational safety cutoff.
+**Video link:** https://x.com/peterzwiers27/status/2132501930303738169 (63 seconds). X’s public embed returned the post and media link without an account; native logged-out playback could not be checked in our browser.
+
+**Required before submission:** owner sign-in and eligibility/terms confirmation, form completion and official submission confirmation. The organizer portal showed 1 day, 8 hours, 44 minutes remaining at about 15:15 UTC on 14 Dec, consistent with a cutoff at 23:59 UTC on 15 Dec (00:59 CET on 16 Dec). Because organizer posts disagree, use 12:59 CET on 15 Dec as the operational safety cutoff.
 
 **Sources:** https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data ; https://superteam.fun/earn/hackathon/long-tail/ ; https://x.com/coingecko/status/2132357518081085543 ; https://x.com/coingecko_api/status/2131736122598523119
