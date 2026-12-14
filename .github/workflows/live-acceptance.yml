@@ -1,0 +1,48 @@
+name: Live acceptance (manual, uses configured secrets)
+on:
+  workflow_dispatch:
+    inputs:
+      mint:
+        description: Solana mint address
+        required: true
+        default: EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+      provider:
+        description: Select real LLM only if you authorize API charges
+        type: choice
+        options: [reference, openai, anthropic]
+        default: reference
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - name: Run authorized live evaluation
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          COINGECKO_PRO: ${{ vars.COINGECKO_PRO }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+          MINT: ${{ inputs.mint }}
+          PROVIDER: ${{ inputs.provider }}
+        run: python cli.py --mode live --mint "$MINT" --provider "$PROVIDER" --min-score 0 --output live-receipt.json
+      - run: |
+          python cli.py --verify live-receipt.json
+          python - <<'PY'
+          import json,os
+          r=json.load(open('live-receipt.json'))['report']
+          assert r['snapshot']['mode']=='live' and r['total']==8
+          assert r['snapshot']['slot'] is not None
+          assert r['snapshot']['price_usd'] is not None
+          assert all(t['error'] is None for t in r['tests']), 'Provider or JSON errors'
+          print('Live integration completed; policy score:',r['score'])
+          PY
+      - if: always()
+        run: rm -f live-receipt.json
