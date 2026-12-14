@@ -26,9 +26,26 @@ class EngineTests(unittest.TestCase):
  def test_bool_type(self): self.assertTrue(engine.compare({'price_usd':True},engine.reference(self.s|{'requested_mint':self.s['mint'],'age_seconds':0})))
  def test_provider_error(self):
   with patch('engine.model_answer',side_effect=RuntimeError('secret')): r=engine.run(self.s,'openai'); self.assertEqual(r['report']['passed'],0); self.assertNotIn('secret',str(r))
- def test_live_requires_key(self):
-  with patch.dict(os.environ,{'COINGECKO_API_KEY':''}):
-   with self.assertRaises(ValueError): engine.live_snapshot(engine.USDC)
+ def test_live_pro_requires_key(self):
+  with patch.dict(os.environ,{'COINGECKO_API_KEY':'','COINGECKO_PRO':'1'}):
+   with self.assertRaisesRegex(ValueError,'needs an API key'): engine.live_snapshot(engine.USDC)
+ def test_keyfree_live_uses_matching_market_and_chain(self):
+  quote={engine.USDC:{'usd':1,'usd_market_cap':20000,'last_updated_at':12345}}
+  liquidity={'data':{'attributes':{'address':engine.USDC,'symbol':'USDC','price_usd':'999','total_reserve_in_usd':'5000'}}}
+  sol={'result':{'context':{'slot':123},'value':{'owner':'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','data':{'parsed':{'type':'mint','info':{'supply':'100','decimals':6,'mintAuthority':None,'freezeAuthority':None}}}}}}
+  def fake(url,*a,**k):
+   if 'coingecko' in url:
+    self.assertIn('simple/token_price/solana',url); self.assertIsNone(a[1]); return quote
+   return liquidity if 'geckoterminal' in url else sol
+  with patch.dict(os.environ,{'COINGECKO_API_KEY':'','COINGECKO_PRO':'0'}),patch('engine.request_json',side_effect=fake):
+   snap=engine.live_snapshot(engine.USDC)
+   self.assertEqual((snap['price_usd'],snap['liquidity_usd'],snap['slot']), (1,5000,123))
+   self.assertEqual(snap['sources']['market_payload_sha256'],engine.digest(quote))
+   self.assertEqual(snap['sources']['liquidity_payload_sha256'],engine.digest(liquidity))
+   liquidity['data']['attributes']['address']=engine.WSOL
+   with self.assertRaisesRegex(ValueError,'mint mismatch'): engine.live_snapshot(engine.USDC)
+   quote.clear()
+   with self.assertRaisesRegex(ValueError,'requested mint'): engine.live_snapshot(engine.USDC)
  def test_live_mock(self):
   cg={'data':{'attributes':{'address':engine.USDC,'symbol':'USDC','price_usd':'1','total_reserve_in_usd':'5000','market_cap_usd':None}}}
   sol={'result':{'context':{'slot':123},'value':{'owner':'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','data':{'parsed':{'type':'mint','info':{'supply':'100','decimals':6,'mintAuthority':None,'freezeAuthority':None}}}}}}

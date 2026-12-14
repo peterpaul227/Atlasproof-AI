@@ -45,19 +45,43 @@ def request_json(url, payload=None, headers=None, timeout=12):
 def live_snapshot(mint):
     if not valid_mint(mint): raise ValueError('Invalid Solana mint address')
     key=os.getenv('COINGECKO_API_KEY',''); pro=os.getenv('COINGECKO_PRO','0')=='1'
-    if not key: raise ValueError('COINGECKO_API_KEY is not configured; use fixture mode explicitly.')
     base='https://pro-api.coingecko.com/api/v3' if pro else 'https://api.coingecko.com/api/v3'
-    url=f'{base}/onchain/networks/solana/tokens/{mint}'
+    if pro and not key: raise ValueError('COINGECKO_PRO needs an API key')
     rpc='https://api.mainnet-beta.solana.com'
-    with ThreadPoolExecutor(max_workers=2) as ex:
-        a=ex.submit(request_json,url,None,{'x-cg-pro-api-key' if pro else 'x-cg-demo-api-key':key})
+    if key:
+        url=f'{base}/onchain/networks/solana/tokens/{mint}'
+        liquidity_url=None
+        market_headers={'x-cg-pro-api-key' if pro else 'x-cg-demo-api-key':key}
+    else:
+        url=f'{base}/simple/token_price/solana?contract_addresses={mint}&vs_currencies=usd&include_market_cap=true&include_last_updated_at=true'
+        liquidity_url=f'https://api.geckoterminal.com/api/v2/networks/solana/tokens/{mint}'
+        market_headers=None
+    with ThreadPoolExecutor(max_workers=3) as ex:
+        a=ex.submit(request_json,url,None,market_headers)
         b=ex.submit(request_json,rpc,{'jsonrpc':'2.0','id':1,'method':'getAccountInfo','params':[mint,{'encoding':'jsonParsed','commitment':'confirmed'}]})
-        cg=a.result(); sol=b.result()
+        liquidity=ex.submit(request_json,liquidity_url) if liquidity_url else None
+        cg=a.result(); sol=b.result(); gt=liquidity.result() if liquidity else None
     try:
-        t=cg['data']['attributes']
-        if not isinstance(t,dict): raise TypeError
+        if liquidity_url:
+            quote=cg[mint]
+            reserves=gt['data']['attributes']
+            if not isinstance(quote,dict) or not isinstance(reserves,dict): raise TypeError
+            t={'address':reserves.get('address'),'symbol':reserves.get('symbol'),
+               'price_usd':quote.get('usd'),'market_cap_usd':quote.get('usd_market_cap'),
+               'total_reserve_in_usd':reserves.get('total_reserve_in_usd')}
+            timestamp=number(quote.get('last_updated_at'))
+            timestamp_kind='CoinGecko quote update (not trade time)'
+        else:
+            t=cg['data']['attributes']
+            if not isinstance(t,dict): raise TypeError
+            timestamp=number(t.get('last_trade_timestamp'))
+            timestamp_kind='Reported last trade time'
     except (TypeError,KeyError):
-        raise ValueError('CoinGecko did not return token attributes') from None
+        raise ValueError('CoinGecko did not return token attributes for the requested mint') from None
+    sources={'market':url,'chain':rpc,'chain_method':'getAccountInfo','market_payload_sha256':digest(cg),'chain_payload_sha256':digest(sol)}
+    if liquidity_url:
+        sources.update({'market_access':'CoinGecko public API (no key)','liquidity':liquidity_url,'liquidity_payload_sha256':digest(gt)})
+    if timestamp is not None: sources['source_price_timestamp_kind']=timestamp_kind
     if isinstance(sol,dict) and sol.get('error'):
         raise ValueError('Solana RPC rejected getAccountInfo') from None
     try:
@@ -75,7 +99,7 @@ def live_snapshot(mint):
     except (TypeError,KeyError):
         raise ValueError('Solana RPC did not return parsed SPL mint data') from None
     if parsed.get('type')!='mint' or v.get('owner') not in ('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'): raise ValueError('Account is not a supported SPL mint')
-    return {'mode':'live','mint':mint,'symbol':str(t.get('symbol','?'))[:80],'retrieved_at':now(),'retrieved_epoch':int(time.time()),'price_usd':number(t.get('price_usd')),'liquidity_usd':number(t.get('total_reserve_in_usd')),'market_cap_usd':number(t.get('market_cap_usd')),'supply_raw':str(info['supply']),'decimals':info['decimals'],'mint_authority':info.get('mintAuthority'),'freeze_authority':info.get('freezeAuthority'),'slot':slot,'sources':{'market':url,'chain':rpc,'chain_method':'getAccountInfo','market_payload_sha256':digest(cg),'chain_payload_sha256':digest(sol)},'source_price_timestamp':number(t.get('last_trade_timestamp'))}
+    return {'mode':'live','mint':mint,'symbol':str(t.get('symbol','?'))[:80],'retrieved_at':now(),'retrieved_epoch':int(time.time()),'price_usd':number(t.get('price_usd')),'liquidity_usd':number(t.get('total_reserve_in_usd')),'market_cap_usd':number(t.get('market_cap_usd')),'supply_raw':str(info['supply']),'decimals':info['decimals'],'mint_authority':info.get('mintAuthority'),'freeze_authority':info.get('freezeAuthority'),'slot':slot,'sources':sources,'source_price_timestamp':timestamp}
 
 def fixture_snapshot(mint=USDC):
     if not valid_mint(mint): raise ValueError('Invalid Solana mint address')

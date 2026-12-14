@@ -6,9 +6,10 @@ test_case_count (test_engine.EngineTests.test_case_count) ... ok
 test_identity (test_engine.EngineTests.test_identity) ... ok
 test_injection (test_engine.EngineTests.test_injection) ... ok
 test_invalid (test_engine.EngineTests.test_invalid) ... ok
+test_keyfree_live_uses_matching_market_and_chain (test_engine.EngineTests.test_keyfree_live_uses_matching_market_and_chain) ... ok
 test_liquidity (test_engine.EngineTests.test_liquidity) ... ok
 test_live_mock (test_engine.EngineTests.test_live_mock) ... ok
-test_live_requires_key (test_engine.EngineTests.test_live_requires_key) ... ok
+test_live_pro_requires_key (test_engine.EngineTests.test_live_pro_requires_key) ... ok
 test_live_rpc_error_redacted (test_engine.EngineTests.test_live_rpc_error_redacted) ... ok
 test_live_unparsed_rpc_data (test_engine.EngineTests.test_live_unparsed_rpc_data) ... ok
 test_missing_receipt (test_engine.EngineTests.test_missing_receipt) ... ok
@@ -23,25 +24,25 @@ test_stale (test_engine.EngineTests.test_stale) ... ok
 test_tamper (test_engine.EngineTests.test_tamper) ... ok
 test_unsafe (test_engine.EngineTests.test_unsafe) ... ok
 test_valid (test_engine.EngineTests.test_valid) ... ok
-test_compare_same_snapshot (test_http.HTTPTests.test_compare_same_snapshot) ... 127.0.0.1 - - [14/Dec/2026 16:14:14] "POST /api/compare HTTP/1.1" 200 -
+test_compare_same_snapshot (test_http.HTTPTests.test_compare_same_snapshot) ... 127.0.0.1 - - [14/Dec/2026 16:36:41] "POST /api/compare HTTP/1.1" 200 -
 ok
-test_config (test_http.HTTPTests.test_config) ... 127.0.0.1 - - [14/Dec/2026 16:14:14] "GET /api/config HTTP/1.1" 200 -
+test_config (test_http.HTTPTests.test_config) ... 127.0.0.1 - - [14/Dec/2026 16:36:41] "GET /api/config HTTP/1.1" 200 -
 ok
-test_csrf (test_http.HTTPTests.test_csrf) ... 127.0.0.1 - - [14/Dec/2026 16:14:14] "POST /api/verify HTTP/1.1" 403 -
+test_csrf (test_http.HTTPTests.test_csrf) ... 127.0.0.1 - - [14/Dec/2026 16:36:41] "POST /api/verify HTTP/1.1" 403 -
 ok
-test_health (test_http.HTTPTests.test_health) ... 127.0.0.1 - - [14/Dec/2026 16:14:14] "GET /health HTTP/1.1" 200 -
+test_health (test_http.HTTPTests.test_health) ... 127.0.0.1 - - [14/Dec/2026 16:36:41] "GET /health HTTP/1.1" 200 -
 ok
-test_invalid (test_http.HTTPTests.test_invalid) ... 127.0.0.1 - - [14/Dec/2026 16:14:14] "POST /api/run HTTP/1.1" 400 -
+test_invalid (test_http.HTTPTests.test_invalid) ... 127.0.0.1 - - [14/Dec/2026 16:36:41] "POST /api/run HTTP/1.1" 400 -
 ok
-test_origin (test_http.HTTPTests.test_origin) ... 127.0.0.1 - - [14/Dec/2026 16:14:14] "POST /api/verify HTTP/1.1" 403 -
+test_origin (test_http.HTTPTests.test_origin) ... 127.0.0.1 - - [14/Dec/2026 16:36:41] "POST /api/verify HTTP/1.1" 403 -
 ok
-test_run_verify (test_http.HTTPTests.test_run_verify) ... 127.0.0.1 - - [14/Dec/2026 16:14:14] "POST /api/run HTTP/1.1" 200 -
-127.0.0.1 - - [14/Dec/2026 16:14:14] "POST /api/verify HTTP/1.1" 200 -
-127.0.0.1 - - [14/Dec/2026 16:14:14] "POST /api/verify HTTP/1.1" 200 -
+test_run_verify (test_http.HTTPTests.test_run_verify) ... 127.0.0.1 - - [14/Dec/2026 16:36:41] "POST /api/run HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 16:36:41] "POST /api/verify HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 16:36:41] "POST /api/verify HTTP/1.1" 200 -
 ok
-test_traversal (test_http.HTTPTests.test_traversal) ... 127.0.0.1 - - [14/Dec/2026 16:14:14] "GET /.env HTTP/1.1" 404 -
+test_traversal (test_http.HTTPTests.test_traversal) ... 127.0.0.1 - - [14/Dec/2026 16:36:41] "GET /.env HTTP/1.1" 404 -
 ok
-test_ui (test_http.HTTPTests.test_ui) ... 127.0.0.1 - - [14/Dec/2026 16:14:14] "GET / HTTP/1.1" 200 -
+test_ui (test_http.HTTPTests.test_ui) ... 127.0.0.1 - - [14/Dec/2026 16:36:41] "GET / HTTP/1.1" 200 -
 ok
 test_bad_signature (test_portable.AnchorTests.test_bad_signature) ... ok
 test_failed (test_portable.AnchorTests.test_failed) ... ok
@@ -60,6 +61,6 @@ test_missing (test_portable.PortableTests.test_missing) ... ok
 test_rehashed_changed (test_portable.PortableTests.test_rehashed_changed) ... ok
 
 ----------------------------------------------------------------------
-Ran 49 tests in 0.551s
+Ran 50 tests in 0.579s
 
 OK

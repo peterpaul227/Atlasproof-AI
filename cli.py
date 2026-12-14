@@ -1,6 +1,7 @@
 """CI-compatible evaluation CLI; exits nonzero when policy checks fail."""
 import argparse,json,sys
 from pathlib import Path
+from urllib.error import HTTPError
 import app,engine
 
 def main():
@@ -10,6 +11,10 @@ def main():
   except (OSError,ValueError): ok=False
   print('Hash matches' if ok else 'Hash mismatch or invalid file'); return 0 if ok else 1
  try: s=engine.live_snapshot(a.mint) if a.mode=='live' else engine.fixture_snapshot(a.mint); r=engine.run(s,a.provider,a.model)
+ except HTTPError as e:
+  retry=e.headers.get('Retry-After','')
+  note=f'; retry after {retry} seconds' if e.code==429 and retry.isdecimal() and len(retry)<=8 else ''
+  print(f'Evaluation unavailable: provider HTTP {e.code}{note}',file=sys.stderr); return 2
  except Exception as e: print('Evaluation unavailable: '+type(e).__name__,file=sys.stderr); return 2
  if a.output: a.output.write_text(json.dumps(r,indent=2,ensure_ascii=False)+'\n')
  print(f"{a.mode} / {a.provider}: {r['report']['passed']}/{r['report']['total']} ({r['report']['score']}%)\nSHA-256 {r['sha256']}")

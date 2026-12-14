@@ -1,5 +1,6 @@
 """Zero-dependency HTTP server. Loopback-only by default; no custody or trading."""
 import os, json, argparse, threading, hmac, secrets
+from urllib.error import HTTPError
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -28,7 +29,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed(): return self.respond(403,{'error':'Host rejected'})
         path=urlparse(self.path).path
         if path=='/api/config':
-            return self.respond(200,{'token':TOKEN,'live':bool(os.getenv('COINGECKO_API_KEY')),'providers':['reference','unsafe-demo']+(['openai'] if os.getenv('OPENAI_API_KEY') else [])+(['anthropic'] if os.getenv('ANTHROPIC_API_KEY') and os.getenv('ANTHROPIC_MODEL') else [])+['ollama'],'version':engine.VERSION})
+            return self.respond(200,{'token':TOKEN,'live':bool(os.getenv('COINGECKO_API_KEY')) or os.getenv('COINGECKO_PRO','0')!='1','live_access':'configured_key' if os.getenv('COINGECKO_API_KEY') else 'public_rate_limited','providers':['reference','unsafe-demo']+(['openai'] if os.getenv('OPENAI_API_KEY') else [])+(['anthropic'] if os.getenv('ANTHROPIC_API_KEY') and os.getenv('ANTHROPIC_MODEL') else [])+['ollama'],'version':engine.VERSION})
         if path=='/health': return self.respond(200,{'status':'ok'})
         routes={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','application/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
         if path not in routes: return self.respond(404,{'error':'Not found'})
@@ -56,6 +57,9 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError as e:
             # Never include external response content or secrets in client error.
             self.respond(400,{'error':str(e) if str(e) in ['Invalid mode, provider or mint','Invalid model','Expected object','COINGECKO_API_KEY is not configured; use fixture mode explicitly.','Mint account not found','CoinGecko mint mismatch','Account is not a supported SPL mint'] else 'Invalid data or upstream response'})
+        except HTTPError as e:
+            if e.code==429: return self.respond(503,{'error':'Data provider rate limit reached. Wait before retrying; synthetic results were not substituted.'})
+            self.respond(502,{'error':'Data provider unavailable'})
         except Exception as e: self.respond(502,{'error':'Upstream or evaluation failure: '+type(e).__name__})
 
 if __name__=='__main__':

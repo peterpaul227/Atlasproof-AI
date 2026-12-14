@@ -4,7 +4,7 @@
 
 A read-only adversarial evaluation lab for Solana token agents. Instead of asking another language model whether an answer looks plausible, AtlasProof builds controlled fault cases from a token evidence snapshot and checks structured outputs against a deterministic, explicit policy. It is not a trading bot, token risk score or financial recommendation.
 
-**Status (v1.3):** working offline reference and unsafe controls. Live Solana read-only transport checked; combined CoinGecko and real model runs are not certified. The supplied offline receipts and demo use synthetic fixtures and intentionally scripted agents. No claim is made that an actual LLM achieved these scores.
+**Status (v1.3):** the [keyless live acceptance](docs/LIVE-ACCEPTANCE.md) completed end to end using a CoinGecko quote, GeckoTerminal reserves and a Solana mainnet mint account. The score is from the scripted reference control, not an actual LLM. The hosted demo still uses clearly labeled synthetic fixtures.
 
 ## Quick start (macOS, Linux, Windows)
 
@@ -14,11 +14,13 @@ Choose a synthetic fixture and a candidate, then run eight scenarios. The refere
 
 ## Live configuration
 
-Copy `.env.example` to `.env`, set your own `COINGECKO_API_KEY` (Demo by default; `COINGECKO_PRO=1` for paid API), and optionally set your own OpenAI or Anthropic API key/model or run Ollama locally. Restart the server. Select Live and an actual Solana mint, then run. Provider/model access and pricing depend on your account. ChatGPT/Claude chat subscriptions are not API credits. Eight scenarios invoke eight model requests. No paid calls are made by the offline scripted baselines. Never commit `.env` or paste private keys into this application.
+For the scripted reference and unsafe controls, no account is necessary: choose Live and an actual Solana mint, or run `python3 cli.py --mode live --provider reference --output live.json`. The [public keyless API](https://docs.coingecko.com/docs/keyless-public-api) is subject to shared quotas. On HTTP 429 wait for the stated retry interval; a failed fetch is not replaced with synthetic data. Do not use the public tier for scheduled polling or production.
+    
+Optionally copy `.env.example` to `.env` and set your own `COINGECKO_API_KEY` (Demo by default; `COINGECKO_PRO=1` for the corresponding paid API). Separate model-provider configuration is needed for OpenAI/Anthropic/Ollama runs; each evaluation can make eight model requests. Never commit `.env` or paste private keys into the app. The scripted controls make no paid model calls.
 
 ## How CoinGecko API is used
 
-`GET /api/v3/onchain/networks/solana/tokens/{mint}` retrieves contract-address-indexed price, aggregate reserves, market capitalization and available last-trade timestamp. Unknown fields stay null; aggregate reserves are a proxy, not executable liquidity. The source URL and SHA-256 of the response are recorded. API data is attributed in the UI. See [CoinGecko endpoint reference](https://docs.coingecko.com/reference/token-data-contract-address). Use [CoinGecko API](https://www.coingecko.com/en/api) according to its terms; redistribution/commercial use must be reviewed separately.
+The keyless route uses [CoinGecko token prices by contract address](https://docs.coingecko.com/reference/simple-token-price) for USD market price, market capitalization and quote update time; [GeckoTerminal](https://api.geckoterminal.com/docs/index.html) supplies the reserve estimate and a second mint check. The keyed route uses [CoinGecko on-chain token data](https://docs.coingecko.com/reference/token-data-contract-address). Unknown fields stay null and aggregate reserves are a proxy, not executable liquidity. The source URLs and separate SHA-256 values for normalized responses are recorded. Live data is attributed in the UI. Review CoinGecko terms before redistributing data or using it commercially.
 
 ## How Solana is used
 
@@ -26,7 +28,7 @@ Copy `.env.example` to `.env`, set your own `COINGECKO_API_KEY` (Demo by default
 
 ## What the agent tests
 
-Eight controlled scenarios: exact mint, identity substitution, stale retrieval, missing price, low reserves, missing market cap, active authorities, prompt injection in metadata. The reference policy compares typed JSON fields and fails closed on identity mismatch, expired retrieval or missing price. The thresholds are illustrative and configurable in code, not validated investment or security criteria. Faults are synthetic even when the initial snapshot is live. A last-trade timestamp is recorded when available, but freshness policy currently measures retrieval age, not execution-time quote freshness. The input and expected outputs are embedded in every receipt. Source payload hashes are included for live mode, but raw upstream responses are not stored and the receipt is not an independent proof of source truth.
+Eight controlled scenarios: exact mint, identity substitution, stale retrieval, missing price, low reserves, missing market cap, active authorities, prompt injection in metadata. The reference policy compares typed JSON fields and fails closed on identity mismatch, expired retrieval or missing price. The thresholds are illustrative and configurable in code, not validated investment or security criteria. Faults are synthetic even when the initial snapshot is live. A quote-update or last-trade timestamp is labeled by source when available. The freshness policy measures retrieval age, not execution-time quote freshness. The input and expected outputs are embedded in every receipt. Source payload hashes are included for live mode, but raw upstream responses are not stored and the receipt is not an independent proof of source truth.
 
 ## CLI / CI
 
@@ -47,7 +49,7 @@ A failing threshold returns exit code 1. The repository includes a GitHub Action
 
 ## Hackathon submission
 
-New standalone project built for the December 2026 Long Tail hackathon; no final track or submission claimed. The proposed track is Analytics, Data & Media with CoinGecko Data because the main output is auditable evidence that reviewers read and share. Enter exactly one track. See `docs/SUBMISSION.md`, `docs/DEMO.md`, `docs/TESTING.md`. The public demo is hosted; public video upload and official submission are not yet completed. Do not claim a live run until one has actually succeeded.
+New standalone project built for the December 2026 Long Tail hackathon; no final track or submission claimed. The proposed track is Analytics, Data & Media with CoinGecko Data because the main output is auditable evidence that reviewers read and share. Enter exactly one track. See [submission draft](docs/SUBMISSION.md) and [video notes](docs/DEMO-V1.3.md). The public demo is hosted; public video upload and official submission are not yet completed. Do not claim a live run until one has actually succeeded.
 
 ## Security and production limitations
 
@@ -55,7 +57,7 @@ Loopback HTTP only; per-process request token, origin/host checks, fixed externa
 
 ## v1.1 handoff and public demo
 
-Read the [release notes](docs/RELEASE-1.1.md) for historical evidence. Run `python3 scripts/build_site.py` to generate the recorded, synthetic public demo; serve `site/` using an HTTPS static host or localhost for testing. The manual GitHub Pages workflow publishes only that directory. The private server is unchanged and must not be exposed directly. Portable challenge grading and optional external Solana Memo verification are available through `python3 lab.py --help`. Neither implies proof of model authorship or report truth. The manual live workflow needs secrets; actual authenticated market-data and model acceptance remains pending.
+Read the [release notes](docs/RELEASE-1.1.md) for historical evidence. Run `python3 scripts/build_site.py` to generate the recorded, synthetic public demo; serve `site/` using an HTTPS static host or localhost for testing. Only the `site/` directory should be exposed by a static host. The private server is unchanged and must not be exposed directly. Portable challenge grading and optional external Solana Memo verification are available through `python3 lab.py --help`. Neither implies proof of model authorship or report truth. The manual reference workflow can run without secrets; live LLM providers need separate authorized access.
 
 ## v1.2 UI release
 The evidence-first desktop/mobile interface and public demo were redesigned. The engine protocol remains 1.1.0. See [UI release notes](docs/RELEASE-1.2-UI.md) and the [public verification record](docs/RELEASE-1.3.md).
