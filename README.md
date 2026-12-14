@@ -47,6 +47,8 @@ A failing threshold returns exit code 1. The repository includes a GitHub Action
 ![Dashboard](docs/dashboard.png)
 ![Scenario evidence](docs/evidence.png)
 
+![Public demo on mobile](docs/public-mobile.png)
+
 ## Hackathon submission
 
 New standalone project built for the December 2026 Long Tail hackathon; no final track or submission claimed. The proposed track is Analytics, Data & Media with CoinGecko Data because the main output is auditable evidence that reviewers read and share. Enter exactly one track. See [submission draft](docs/SUBMISSION.md) and [video notes](docs/DEMO-V1.3.md). The public demo is hosted; public video upload and official submission are not yet completed. Do not claim a live run until one has actually succeeded.
